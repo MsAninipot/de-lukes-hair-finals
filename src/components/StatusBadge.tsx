@@ -4,6 +4,7 @@ type AppointmentStatus =
   | 'Confirmed'
   | 'Rejected'
   | 'Cancelled'
+  | 'Completed'
 
 type StatusBadgeProps = {
   status: AppointmentStatus

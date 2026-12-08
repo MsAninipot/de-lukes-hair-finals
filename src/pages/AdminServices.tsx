@@ -8,7 +8,7 @@ import {
   updateDoc,
 } from 'firebase/firestore'
 import PageBanner from '../components/PageBanner'
-import { servicesCollection } from '../firebase/firestore'
+import { adminServicesCollection } from '../firebase/firestore'
 
 type Service = {
   id: string
@@ -34,7 +34,7 @@ function AdminServices() {
   useEffect(() => {
     async function loadServices() {
       try {
-        const snapshot = await getDocs(servicesCollection)
+        const snapshot = await getDocs(adminServicesCollection)
 
         setServices(
           snapshot.docs.map((document) => ({
@@ -91,7 +91,7 @@ function AdminServices() {
 
     try {
       const documentRef = await addDoc(
-        servicesCollection,
+        adminServicesCollection,
         newService
       )
 
@@ -128,7 +128,7 @@ function AdminServices() {
 
     try {
       await updateDoc(
-        doc(servicesCollection, editingId),
+        doc(adminServicesCollection, editingId),
         updatedService
       )
 
@@ -164,7 +164,7 @@ function AdminServices() {
     const updatedStatus = !service.active
 
     try {
-      await updateDoc(doc(servicesCollection, id), {
+      await updateDoc(doc(adminServicesCollection, id), {
         active: updatedStatus,
       })
 

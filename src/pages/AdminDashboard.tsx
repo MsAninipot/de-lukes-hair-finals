@@ -6,8 +6,8 @@ import {
   Timestamp,
 } from 'firebase/firestore'
 import {
-  appointmentsCollection,
-  servicesCollection,
+  adminAppointmentsCollection,
+  adminServicesCollection,
 } from '../firebase/firestore'
 import StatusBadge from '../components/StatusBadge'
 
@@ -36,8 +36,8 @@ function AdminDashboard() {
       try {
         const [appointmentSnapshot, serviceSnapshot] =
           await Promise.all([
-            getDocs(appointmentsCollection),
-            getDocs(servicesCollection),
+            getDocs(adminAppointmentsCollection),
+            getDocs(adminServicesCollection),
           ])
 
         const firestoreAppointments = appointmentSnapshot.docs.map(

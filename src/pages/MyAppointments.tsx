@@ -3,14 +3,21 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { onAuthStateChanged } from 'firebase/auth'
 import {
+  setDoc,
   doc,
   getDocs,
   query,
   runTransaction,
+  serverTimestamp,
   where,
 } from 'firebase/firestore'
+
 import { auth, db } from '../firebase/config'
-import { appointmentsCollection } from '../firebase/firestore'
+import {
+  appointmentsCollection,
+  reviewsCollection,
+} from '../firebase/firestore'
+
 import PageBanner from '../components/PageBanner'
 import StatusBadge from '../components/StatusBadge'
 
@@ -24,7 +31,7 @@ type Appointment = {
   date: string
   time: string
   notes: string
-  status: 'Pending' | 'Confirmed' | 'Rejected' | 'Cancelled'
+  status: 'Pending' | 'Confirmed' | 'Rejected' | 'Cancelled' | 'Completed'
   slotId?: string
   createdAt?: string
 }
@@ -34,12 +41,19 @@ function MyAppointments() {
   const [appointments, setAppointments] = useState<Appointment[]>([])
   const [loading, setLoading] = useState(true)
 
+  const [reviewedAppointments, setReviewedAppointments] = useState<string[]>([])
+  const [selectedAppointment, setSelectedAppointment] = useState<string | null>(null)
+  const [rating, setRating] = useState(5)
+  const [comment, setComment] = useState('')
+  const [submittingReview, setSubmittingReview] = useState(false)
+
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       setUserId(user?.uid ?? null)
 
       if (!user) {
         setAppointments([])
+        setReviewedAppointments([])
         setLoading(false)
         return
       }
@@ -52,9 +66,9 @@ function MyAppointments() {
           where('customerId', '==', user.uid)
         )
 
-        const snapshot = await getDocs(appointmentsQuery)
+        const appointmentSnapshot = await getDocs(appointmentsQuery)
 
-        const customerAppointments = snapshot.docs.map((document) => ({
+        const customerAppointments = appointmentSnapshot.docs.map((document) => ({
           ...document.data(),
           id: document.id,
         })) as Appointment[]
@@ -63,6 +77,24 @@ function MyAppointments() {
       } catch (error) {
         console.error('Error loading appointments:', error)
         setAppointments([])
+      }
+
+      try {
+        const reviewsQuery = query(
+          reviewsCollection,
+          where('customerId', '==', user.uid)
+        )
+
+        const reviewSnapshot = await getDocs(reviewsQuery)
+
+        const reviewedIds = reviewSnapshot.docs.map(
+          (document) => document.data().appointmentId as string
+        )
+
+        setReviewedAppointments(reviewedIds)
+      } catch (error) {
+        console.error('Error loading reviews:', error)
+        setReviewedAppointments([])
       } finally {
         setLoading(false)
       }
@@ -74,9 +106,7 @@ function MyAppointments() {
   const cancelAppointment = async (id: string) => {
     if (!userId) return
 
-    const appointment = appointments.find(
-      (item) => item.id === id
-    )
+    const appointment = appointments.find((item) => item.id === id)
 
     if (
       !appointment ||
@@ -116,14 +146,53 @@ function MyAppointments() {
 
       setAppointments((previous) =>
         previous.map((item) =>
-          item.id === id
-            ? { ...item, status: 'Cancelled' }
-            : item
+          item.id === id ? { ...item, status: 'Cancelled' } : item
         )
       )
     } catch (error) {
       console.error('Error cancelling appointment:', error)
       alert('Unable to cancel your appointment. Please try again.')
+    }
+  }
+
+  const submitReview = async (appointment: Appointment) => {
+    if (!userId || appointment.status !== 'Completed') return
+
+    if (reviewedAppointments.includes(appointment.id)) {
+      alert('You have already reviewed this appointment.')
+      return
+    }
+
+    if (!comment.trim()) {
+      alert('Please enter your review.')
+      return
+    }
+
+    try {
+      setSubmittingReview(true)
+
+      await setDoc(doc(reviewsCollection, appointment.id), {
+        customerId: userId,
+        customerName: appointment.customer || 'Customer',
+        appointmentId: appointment.id,
+        service: appointment.service,
+        stylist: appointment.stylist,
+        rating,
+        comment: comment.trim(),
+        createdAt: serverTimestamp(),
+      })
+
+      setReviewedAppointments((previous) => [...previous, appointment.id])
+      setSelectedAppointment(null)
+      setRating(5)
+      setComment('')
+
+      alert('Thank you! Your review has been submitted.')
+    } catch (error) {
+      console.error('Error submitting review:', error)
+      alert('Unable to submit your review. Please try again.')
+    } finally {
+      setSubmittingReview(false)
     }
   }
 
@@ -139,14 +208,12 @@ function MyAppointments() {
 
   return (
     <main className="appointments-page">
-
       <PageBanner
         title="My Appointments"
         subtitle="Keep track of your bookings and stay updated on your appointment status."
       />
 
       <section className="appointments-section">
-
         {!userId ? (
           <div className="empty-appointments">
             <h3>Login Required</h3>
@@ -172,13 +239,8 @@ function MyAppointments() {
 
             {appointments.length > 0 ? (
               <div className="appointments-list">
-
                 {appointments.map((appointment) => (
-                  <article
-                    className="appointment-card"
-                    key={appointment.id}
-                  >
-
+                  <article className="appointment-card" key={appointment.id}>
                     <div className="appointment-card-top">
                       <span className="appointment-id">
                         BOOKING #{appointment.id.slice(-6)}
@@ -190,7 +252,6 @@ function MyAppointments() {
                     <h3>{appointment.service}</h3>
 
                     <div className="appointment-details">
-
                       <div>
                         <span>Stylist</span>
                         <strong>{appointment.stylist}</strong>
@@ -205,11 +266,10 @@ function MyAppointments() {
                         <span>Time</span>
                         <strong>{appointment.time}</strong>
                       </div>
-
                     </div>
 
-                    {appointment.status === 'Pending' ||
-                    appointment.status === 'Confirmed' ? (
+                    {(appointment.status === 'Pending' ||
+                      appointment.status === 'Confirmed') && (
                       <button
                         type="button"
                         className="cancel-appointment-btn"
@@ -217,11 +277,131 @@ function MyAppointments() {
                       >
                         Cancel Appointment
                       </button>
-                    ) : null}
+                    )}
 
+                    {appointment.status === 'Completed' && (
+                      <div className="appointment-review">
+                        {reviewedAppointments.includes(appointment.id) ? (
+                          <p className="reviewed-label">
+                            ★ Thank you for sharing your experience!
+                          </p>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              className="booking-submit review-toggle-btn"
+                              onClick={() => {
+                                setSelectedAppointment(
+                                  selectedAppointment === appointment.id
+                                    ? null
+                                    : appointment.id
+                                )
+                              }}
+                            >
+                              {selectedAppointment === appointment.id
+                                ? 'Close Review Form'
+                                : 'Leave a Review'}
+                            </button>
+
+                            {selectedAppointment === appointment.id && (
+                              <form
+                                className="review-form"
+                                onSubmit={(event) => {
+                                  event.preventDefault()
+                                  submitReview(appointment)
+                                }}
+                              >
+                                <div className="review-form-heading">
+                                  <span>YOUR EXPERIENCE MATTERS</span>
+                                  <h4>How was your visit?</h4>
+                                  <p>
+                                    We'd love to hear what you think about your
+                                    salon experience.
+                                  </p>
+                                </div>
+
+                                <div className="review-rating">
+                                  <label>Your Rating</label>
+
+                                  <div
+                                    className="rating-stars"
+                                    role="group"
+                                    aria-label="Choose your rating"
+                                  >
+                                    {[1, 2, 3, 4, 5].map((star) => (
+                                      <button
+                                        key={star}
+                                        type="button"
+                                        className={
+                                          star <= rating
+                                            ? 'star active'
+                                            : 'star'
+                                        }
+                                        onClick={() => setRating(star)}
+                                        aria-label={`Rate ${star} out of 5`}
+                                        aria-pressed={rating === star}
+                                      >
+                                        ★
+                                      </button>
+                                    ))}
+                                  </div>
+
+                                  <span className="rating-label">
+                                    {
+                                      [
+                                        'Poor',
+                                        'Fair',
+                                        'Good',
+                                        'Very Good',
+                                        'Excellent',
+                                      ][rating - 1]
+                                    }
+                                  </span>
+                                </div>
+
+                                <div className="review-comment-group">
+                                  <label htmlFor={`comment-${appointment.id}`}>
+                                    Your Feedback
+                                  </label>
+
+                                  <textarea
+                                    id={`comment-${appointment.id}`}
+                                    rows={4}
+                                    value={comment}
+                                    onChange={(event) =>
+                                      setComment(event.target.value)
+                                    }
+                                    placeholder="Share your experience with us..."
+                                    maxLength={500}
+                                    required
+                                  />
+
+                                  <span className="review-character-count">
+                                    {comment.length}/500 characters
+                                  </span>
+                                </div>
+
+                                <button
+                                  type="submit"
+                                  className="booking-submit review-submit-btn"
+                                  disabled={submittingReview || !comment.trim()}
+                                >
+                                  {submittingReview
+                                    ? 'Submitting...'
+                                    : 'Submit Review'}
+                                </button>
+
+                                <p className="review-form-note">
+                                  Thank you for choosing De-Luke-s Hair.
+                                </p>
+                              </form>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    )}
                   </article>
                 ))}
-
               </div>
             ) : (
               <div className="empty-appointments">
@@ -234,9 +414,7 @@ function MyAppointments() {
             )}
           </>
         )}
-
       </section>
-
     </main>
   )
 }

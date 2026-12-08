@@ -8,7 +8,13 @@ import {
   updateDoc,
 } from 'firebase/firestore'
 import PageBanner from '../components/PageBanner'
-import { stylistsCollection } from '../firebase/firestore'
+import { adminStylistsCollection } from '../firebase/firestore'
+
+import isabellaImage from '../assets/images/isabella.jpg'
+import alexImage from '../assets/images/alex.jpg'
+import danielImage from '../assets/images/daniel.jpg'
+import sofiaImage from '../assets/images/sofia.jpg'
+import ellaImage from '../assets/images/ella.jpg'
 
 type Stylist = {
   id: string
@@ -16,6 +22,14 @@ type Stylist = {
   specialty: string
   experience: string
   active: boolean
+}
+
+const stylistImages: Record<string, string> = {
+  'Isabella Santos': isabellaImage,
+  'Alex Morgan': alexImage,
+  'Daniel Cruz': danielImage,
+  'Sofia Reyes': sofiaImage,
+  'Ella Rosa': ellaImage,
 }
 
 function AdminStylists() {
@@ -32,7 +46,7 @@ function AdminStylists() {
   useEffect(() => {
     async function loadStylists() {
       try {
-        const snapshot = await getDocs(stylistsCollection)
+        const snapshot = await getDocs(adminStylistsCollection)
 
         const firestoreStylists = snapshot.docs.map((document) => ({
           ...document.data(),
@@ -85,7 +99,7 @@ function AdminStylists() {
     }
 
     try {
-      const documentRef = await addDoc(stylistsCollection, newStylist)
+      const documentRef = await addDoc(adminStylistsCollection, newStylist)
 
       setStylists((previous) => [
         ...previous,
@@ -116,7 +130,7 @@ function AdminStylists() {
     }
 
     try {
-      await updateDoc(doc(stylistsCollection, editingId), updatedData)
+      await updateDoc(doc(adminStylistsCollection, editingId), updatedData)
 
       setStylists((previous) =>
         previous.map((stylist) =>
@@ -147,7 +161,7 @@ function AdminStylists() {
     if (!stylist) return
 
     try {
-      await updateDoc(doc(stylistsCollection, id), {
+      await updateDoc(doc(adminStylistsCollection, id), {
         active: !stylist.active,
       })
 
@@ -268,10 +282,17 @@ function AdminStylists() {
                 <article className="admin-stylist-card" key={stylist.id}>
 
                   <div className="admin-stylist-avatar">
-                    {stylist.name
-                      .split(' ')
-                      .map((part) => part[0])
-                      .join('')}
+                    {stylistImages[stylist.name] ? (
+                      <img
+                        src={stylistImages[stylist.name]}
+                        alt={stylist.name}
+                      />
+                    ) : (
+                      stylist.name
+                        .split(' ')
+                        .map((part) => part[0])
+                        .join('')
+                    )}
                   </div>
 
                   <span

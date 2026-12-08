@@ -5,12 +5,26 @@ import PageBanner from '../components/PageBanner'
 import StylistCard from '../components/StylistCard'
 import { stylistsCollection } from '../firebase/firestore'
 
+import isabellaImage from '../assets/images/isabella.jpg'
+import alexImage from '../assets/images/alex.jpg'
+import danielImage from '../assets/images/daniel.jpg'
+import sofiaImage from '../assets/images/sofia.jpg'
+import ellaImage from '../assets/images/ella.jpg'
+
 type Stylist = {
   id: string
   name: string
   specialty: string
   experience: string
   active: boolean
+}
+
+const stylistImages: Record<string, string> = {
+  'Isabella Santos': isabellaImage,
+  'Alex Morgan': alexImage,
+  'Daniel Cruz': danielImage,
+  'Sofia Reyes': sofiaImage,
+  'Ella Rosa': ellaImage,
 }
 
 function Stylists() {
@@ -61,6 +75,7 @@ function Stylists() {
                   .split(' ')
                   .map((part) => part[0])
                   .join('')}
+                image={stylistImages[stylist.name]}
               />
             ))
           ) : (

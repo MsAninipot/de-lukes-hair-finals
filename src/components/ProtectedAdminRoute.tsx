@@ -3,20 +3,20 @@ import { useEffect, useState } from 'react'
 import { Navigate, Outlet } from 'react-router-dom'
 import { onAuthStateChanged } from 'firebase/auth'
 import { doc, getDoc } from 'firebase/firestore'
-import { auth, db } from '../firebase/config'
+import { adminAuth, adminDb } from '../firebase/config'
 
 function ProtectedAdminRoute() {
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null)
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+    const unsubscribe = onAuthStateChanged(adminAuth, async (user) => {
       if (!user) {
         setIsAdmin(false)
         return
       }
 
       try {
-        const userDoc = await getDoc(doc(db, 'users', user.uid))
+        const userDoc = await getDoc(doc(adminDb, 'users', user.uid))
 
         setIsAdmin(
           userDoc.exists() && userDoc.data().role === 'admin'

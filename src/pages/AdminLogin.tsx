@@ -4,7 +4,7 @@ import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { signInWithEmailAndPassword, signOut } from 'firebase/auth'
 import { doc, getDoc } from 'firebase/firestore'
-import { auth, db } from '../firebase/config'
+import { adminAuth, adminDb } from '../firebase/config'
 import FormInput from '../components/FormInput'
 
 function AdminLogin() {
@@ -22,17 +22,16 @@ function AdminLogin() {
 
     try {
       const userCredential = await signInWithEmailAndPassword(
-        auth,
+        adminAuth,
         email.trim(),
         password
       )
 
       const user = userCredential.user
-
-      const userDoc = await getDoc(doc(db, 'users', user.uid))
+      const userDoc = await getDoc(doc(adminDb, 'users', user.uid))
 
       if (!userDoc.exists() || userDoc.data().role !== 'admin') {
-        await signOut(auth)
+        await signOut(adminAuth)
         setMessage('Access denied. This account is not an administrator.')
         return
       }
@@ -49,7 +48,6 @@ function AdminLogin() {
   return (
     <main className="admin-login-page">
       <section className="admin-login-container">
-
         <div className="admin-login-brand">
           <p className="section-subtitle">DE-LUKE-S HAIR</p>
           <h1>Admin Portal</h1>
@@ -60,14 +58,12 @@ function AdminLogin() {
         </div>
 
         <div className="admin-login-card">
-
           <div className="admin-login-heading">
             <h2>Administrator Login</h2>
             <p>Enter your account details to continue.</p>
           </div>
 
           <form className="admin-login-form" onSubmit={handleSubmit}>
-
             <FormInput
               label="Email Address"
               type="email"
@@ -102,15 +98,12 @@ function AdminLogin() {
             >
               {loading ? 'Logging in...' : 'Login to Dashboard'}
             </button>
-
           </form>
 
           <Link to="/" className="admin-back-link">
             ← Back to Customer Website
           </Link>
-
         </div>
-
       </section>
     </main>
   )

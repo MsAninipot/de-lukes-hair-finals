@@ -1,14 +1,14 @@
 
 import { NavLink, Link, useNavigate } from 'react-router-dom'
 import { signOut } from 'firebase/auth'
-import { auth } from '../firebase/config'
+import { adminAuth } from '../firebase/config'
 
 function AdminNavbar() {
   const navigate = useNavigate()
 
   const handleLogout = async () => {
     try {
-      await signOut(auth)
+      await signOut(adminAuth)
       navigate('/admin-login')
     } catch (error) {
       console.error('Logout error:', error)
@@ -29,6 +29,7 @@ function AdminNavbar() {
           <NavLink to="/admin-appointments">Appointments</NavLink>
           <NavLink to="/admin-services">Services</NavLink>
           <NavLink to="/admin-stylists">Stylists</NavLink>
+          <NavLink to="/admin-consultation">Consultations</NavLink>
 
           <button
             type="button"

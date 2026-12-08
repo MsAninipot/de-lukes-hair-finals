@@ -4,6 +4,7 @@ import { NavLink, Link, useNavigate } from 'react-router-dom'
 import { onAuthStateChanged, signOut } from 'firebase/auth'
 import { doc, getDoc } from 'firebase/firestore'
 import { auth, db } from '../firebase/config'
+import logo from '../assets/images/logo.png'
 
 function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false)
@@ -20,10 +21,7 @@ function Navbar() {
 
       try {
         const userSnapshot = await getDoc(doc(db, 'users', user.uid))
-
-        const userData = userSnapshot.exists()
-          ? userSnapshot.data()
-          : {}
+        const userData = userSnapshot.exists() ? userSnapshot.data() : {}
 
         setCurrentUser({
           fullName: userData.fullName || user.displayName || 'Customer',
@@ -58,9 +56,8 @@ function Navbar() {
   return (
     <header className="site-header">
       <nav className="navbar">
-
         <Link to="/" className="logo" onClick={closeMenu}>
-          De-Luke-s Hair
+          <img src={logo} alt="De-Luke-s Hair" />
         </Link>
 
         <button
@@ -74,7 +71,6 @@ function Navbar() {
         </button>
 
         <div className={`nav-links ${menuOpen ? 'open' : ''}`}>
-
           <NavLink to="/" onClick={closeMenu}>
             Home
           </NavLink>
@@ -85,6 +81,14 @@ function Navbar() {
 
           <NavLink to="/stylists" onClick={closeMenu}>
             Stylists
+          </NavLink>
+
+          <NavLink to="/gallery" onClick={closeMenu}>
+            Gallery
+          </NavLink>
+
+          <NavLink to="/consultation" onClick={closeMenu}>
+            Consultation
           </NavLink>
 
           <NavLink to="/my-appointments" onClick={closeMenu}>
@@ -106,15 +110,10 @@ function Navbar() {
               </button>
             </>
           ) : (
-            <Link
-              to="/login"
-              className="nav-login"
-              onClick={closeMenu}
-            >
+            <Link to="/login" className="nav-login" onClick={closeMenu}>
               Login
             </Link>
           )}
-
         </div>
       </nav>
     </header>

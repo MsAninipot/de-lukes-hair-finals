@@ -5,17 +5,23 @@ type StylistCardProps = {
   name: string
   specialty: string
   initials: string
+  image?: string
 }
 
 function StylistCard({
   name,
   specialty,
   initials,
+  image,
 }: StylistCardProps) {
   return (
     <article className="stylist-card">
       <div className="stylist-image-placeholder">
-        <span>{initials}</span>
+        {image ? (
+          <img src={image} alt={`${name} - Stylist`} />
+        ) : (
+          <span>{initials}</span>
+        )}
       </div>
 
       <div className="stylist-info">

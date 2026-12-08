@@ -5,8 +5,8 @@ import {
   getDocs,
   runTransaction,
 } from 'firebase/firestore'
-import { db } from '../firebase/config'
-import { appointmentsCollection } from '../firebase/firestore'
+import { adminDb } from '../firebase/config'
+import { adminAppointmentsCollection } from '../firebase/firestore'
 import StatusBadge from '../components/StatusBadge'
 
 type Appointment = {
@@ -19,7 +19,7 @@ type Appointment = {
   date: string
   time: string
   notes?: string
-  status: 'Pending' | 'Confirmed' | 'Rejected' | 'Cancelled'
+  status: 'Pending' | 'Confirmed' | 'Rejected' | 'Cancelled' | 'Completed'
   slotId?: string
   createdAt?: string
 }
@@ -27,14 +27,13 @@ type Appointment = {
 function AdminAppointments() {
   const [appointments, setAppointments] = useState<Appointment[]>([])
   const [loading, setLoading] = useState(true)
-
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('All')
 
   useEffect(() => {
     async function loadAppointments() {
       try {
-        const snapshot = await getDocs(appointmentsCollection)
+        const snapshot = await getDocs(adminAppointmentsCollection)
 
         const firestoreAppointments = snapshot.docs.map((document) => ({
           ...document.data(),
@@ -55,11 +54,11 @@ function AdminAppointments() {
 
   const updateStatus = async (
     id: string,
-    newStatus: 'Confirmed' | 'Rejected'
+    newStatus: 'Confirmed' | 'Rejected' | 'Completed'
   ) => {
     try {
-      await runTransaction(db, async (transaction) => {
-        const appointmentRef = doc(appointmentsCollection, id)
+      await runTransaction(adminDb, async (transaction) => {
+  const appointmentRef = doc(adminAppointmentsCollection, id)
         const appointmentSnapshot = await transaction.get(appointmentRef)
 
         if (!appointmentSnapshot.exists()) {
@@ -68,7 +67,17 @@ function AdminAppointments() {
 
         const appointmentData = appointmentSnapshot.data()
 
-        if (appointmentData.status !== 'Pending') {
+        if (
+          newStatus === 'Completed' &&
+          appointmentData.status !== 'Confirmed'
+        ) {
+          throw new Error('Only confirmed appointments can be completed.')
+        }
+
+        if (
+          (newStatus === 'Confirmed' || newStatus === 'Rejected') &&
+          appointmentData.status !== 'Pending'
+        ) {
           throw new Error('This appointment is no longer pending.')
         }
 
@@ -77,12 +86,7 @@ function AdminAppointments() {
         })
 
         if (newStatus === 'Rejected' && appointmentData.slotId) {
-          const slotRef = doc(
-            db,
-            'bookingSlots',
-            appointmentData.slotId
-          )
-
+          const slotRef = doc(adminDb, 'bookingSlots', appointmentData.slotId)
           transaction.delete(slotRef)
         }
       })
@@ -125,7 +129,6 @@ function AdminAppointments() {
 
   return (
     <main className="admin-appointments-page">
-
       <section className="admin-page-heading">
         <div>
           <p className="section-subtitle">SALON OPERATIONS</p>
@@ -135,9 +138,7 @@ function AdminAppointments() {
       </section>
 
       <section className="admin-appointments-section">
-
         <div className="appointment-management-toolbar">
-
           <input
             type="search"
             placeholder="Search customer or service..."
@@ -152,14 +153,13 @@ function AdminAppointments() {
             <option value="All">All Statuses</option>
             <option value="Pending">Pending</option>
             <option value="Confirmed">Confirmed</option>
+            <option value="Completed">Completed</option>
             <option value="Rejected">Rejected</option>
             <option value="Cancelled">Cancelled</option>
           </select>
-
         </div>
 
         <div className="admin-appointments-list">
-
           {loading ? (
             <p>Loading appointments...</p>
           ) : filteredAppointments.length > 0 ? (
@@ -168,9 +168,7 @@ function AdminAppointments() {
                 className="admin-appointment-card"
                 key={appointment.id}
               >
-
                 <div className="admin-appointment-top">
-
                   <div>
                     <span className="appointment-id">
                       BOOKING #{appointment.id.slice(-6)}
@@ -184,11 +182,9 @@ function AdminAppointments() {
                   </div>
 
                   <StatusBadge status={appointment.status} />
-
                 </div>
 
                 <div className="admin-appointment-details">
-
                   <div>
                     <span>Service</span>
                     <strong>{appointment.service}</strong>
@@ -208,7 +204,6 @@ function AdminAppointments() {
                     <span>Time</span>
                     <strong>{appointment.time}</strong>
                   </div>
-
                 </div>
 
                 {appointment.notes && (
@@ -219,7 +214,6 @@ function AdminAppointments() {
 
                 {appointment.status === 'Pending' && (
                   <div className="admin-appointment-actions">
-
                     <button
                       type="button"
                       className="confirm-btn"
@@ -235,10 +229,20 @@ function AdminAppointments() {
                     >
                       Reject
                     </button>
-
                   </div>
                 )}
 
+                {appointment.status === 'Confirmed' && (
+                  <div className="admin-appointment-actions">
+                    <button
+                      type="button"
+                      className="confirm-btn"
+                      onClick={() => updateStatus(appointment.id, 'Completed')}
+                    >
+                      Mark as Completed
+                    </button>
+                  </div>
+                )}
               </article>
             ))
           ) : (
@@ -247,11 +251,8 @@ function AdminAppointments() {
               <p>Try changing your search or selected filter.</p>
             </div>
           )}
-
         </div>
-
       </section>
-
     </main>
   )
 }
