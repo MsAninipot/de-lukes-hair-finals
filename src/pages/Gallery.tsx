@@ -1,9 +1,9 @@
 
 import { useState } from 'react'
 
-import haircut1 from '../assets/images/gallery/haircut-1.jpg'
-import haircut2 from '../assets/images/gallery/haircut-2.jpg'
-import haircut3 from '../assets/images/gallery/haircut-3.jpg'
+import haircut1 from '../assets/images/gallery/Haircut-1.jpg'
+import haircut2 from '../assets/images/gallery/Haircut-2.jpg'
+import haircut3 from '../assets/images/gallery/Haircut-3.jpg'
 
 import color1 from '../assets/images/gallery/color-1.jpg'
 import color2 from '../assets/images/gallery/color-2.jpg'
