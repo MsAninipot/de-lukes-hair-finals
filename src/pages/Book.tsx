@@ -243,9 +243,11 @@ function Book() {
           {loadingUser ? (
             <p>Checking your account...</p>
           ) : !currentUser ? (
-            <div className="empty-appointments">
+            <div className="login-required-content">
               <h3>Login Required</h3>
-              <p>Please log in to your customer account before booking an appointment.</p>
+              <p>
+                  Please log in to your customer account before booking an appointment.
+              </p>
               <Link to="/login" className="booking-submit">
                 Login to Continue
               </Link>

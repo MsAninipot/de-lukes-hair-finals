@@ -3562,3 +3562,17 @@ button {
   margin-top: 12px;
   gap: 12px;
 }
+
+.login-required-content {
+  text-align: center;
+}
+
+.login-required-content p {
+  margin: 12px 0 24px;
+  line-height: 1.6;
+}
+
+.login-required-content .booking-submit {
+  display: inline-block;
+  margin-top: 0;
+}
