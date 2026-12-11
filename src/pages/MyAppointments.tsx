@@ -215,11 +215,11 @@ function MyAppointments() {
 
       <section className="appointments-section">
         {!userId ? (
-          <div className="empty-appointments">
-            <h3>Login Required</h3>
-            <p>Please log in to view your appointment history.</p>
-            <Link to="/login" className="booking-submit">
-              Login to Continue
+          <div className="empty-appointments booking-empty-state">
+            <h3>No Appointments Yet</h3>
+            <p>Your bookings will appear here once you make a reservation.</p>
+            <Link to="/book" className="booking-submit">
+              Book an Appointment
             </Link>
           </div>
         ) : loading ? (

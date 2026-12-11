@@ -3576,3 +3576,14 @@ button {
   display: inline-block;
   margin-top: 0;
 }
+
+.booking-empty-state p {
+  margin: 12px 0 28px;
+  line-height: 1.6;
+}
+
+.booking-empty-state .booking-submit {
+  display: inline-block;
+  margin-top: 0;
+  position: relative;
+}
